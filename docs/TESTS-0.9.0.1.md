@@ -1,3 +1,44 @@
+# Tests de la version 0.13.0.1
+
+Compte rendu des essais faits le 5 décembre 2026. C'est la 0.13.0 de Wuki60 (veille pendant un programme, extinction
+totale, choix du clavier, Mealie) avec nos ajouts (voir les
+[notes de la release](https://github.com/McSoda/MrCuisineVibeConnect/releases/tag/v0.13.0.1)). Une seule correction
+propre à la fusion : avec l'extinction totale, la veille est annoncée à l'API Home Assistant avant que l'écran ne
+s'éteigne, pour que `screenOn` soit faux dans les deux veilles.
+
+**Robot** : le même que ci-dessous. **APK essayé sur le robot** : construit sur le PC à partir des sources publiées
+(versionCode 28) et installé par adb par-dessus la 0.12.0.1. L'APK de la release a été téléchargé ensuite et vérifié sans
+être installé : signature et certificat identiques, même code (`classes.dex`), même manifeste et mêmes ressources que
+l'APK essayé (seules les fins de ligne de 14 fichiers de `assets/` diffèrent).
+
+## Tests automatiques (0.13.0.1)
+
+- Tests unitaires de `core` : 696 tests, aucun échec, 5 ignorés. Tests de `app` : 67, aucun échec, dont 2 nouveaux
+  (`StandbyApiTest` : la veille ordinaire et l'extinction totale vues par l'API, puis le réveil).
+- `gradlew :app:assembleRelease` : réussi. Les 128 noms de champs de l'API et l'annonce `_toque-ha._tcp` sont présents
+  dans l'APK construit.
+- `tools\setup\test-setup.ps1` : 37 réussis, 0 échec.
+
+## Essais sur le robot (0.13.0.1)
+
+| Essai | Ce qui a été fait | Résultat |
+|---|---|---|
+| Démarrage | Installation par-dessus la 0.12.0.1 (robot au repos) | Base « prête » en mode Machine réelle, catalogue de 1676 recettes prêt en 0,7 s, recherche complète en 2,3 s, aucune erreur dans le journal. |
+| API et annonces | Lecture de `/info`, de l'état et de la session ; recherche des annonces mDNS | `/info` annonce 0.13.0.1 (build 28), les deux annonces `_toque-ha._tcp` (port 8765) et `_toque._tcp` (port 8088) sont présentes. |
+| Home Assistant | Entrées `toque` et `toque_companion` | Les deux chargées, aucune entité indisponible. |
+| Recette guidée | Une recette guidée essayée par l'utilisateur | Sans problème. |
+
+## Non testé (0.13.0.1)
+
+- La veille pendant un programme (écran qui baisse puis passe au noir) et l'extinction totale, désactivées par défaut :
+  vues seulement par les tests automatiques. En particulier, d'après le code, la liaison reste « prête » pendant
+  l'extinction totale, donc les dernières mesures peuvent paraître actuelles dans Home Assistant.
+- Le choix du clavier, et les pesées Mealie sur le robot.
+- La mise à jour depuis l'appli vers la 0.13.0.1, la synchro nocturne, les minuteurs et la veille ordinaire avec cette
+  version (essayés sur la 0.9.0.1, ci-dessous).
+
+---
+
 # Tests de la version 0.10.0.1
 
 Compte rendu des essais faits le 25 novembre 2026. C'est la 0.10.0 de Wuki60 (dont Toque Compagnon, l'application pour
