@@ -1,3 +1,47 @@
+# Tests de la version 0.14.0.1
+
+Compte rendu des essais faits le 9 décembre 2026. C'est la 0.14.0 de Wuki60 (préchauffage vapeur, écran ADB par Wi-Fi,
+thèmes, bouton « Cuisson manuelle » par étape) avec nos ajouts (voir les
+[notes de la release](https://github.com/McSoda/MrCuisineVibeConnect/releases/tag/v0.14.0.1)). Un ajout propre à la
+fusion : le réglage « Rester activé après un redémarrage » (Réglages › Avancé › ADB par Wi-Fi), éteint par défaut. Allumé,
+l'activation de l'ADB par Wi-Fi écrit aussi le port sur le disque (`persist.adb.tcp.port`) et ni le script de démarrage
+de Magisk ni l'application ne le coupent ; éteint, le port du disque est effacé et le redémarrage suivant coupe l'ADB.
+Un test de la 0.14.0 (`AdbWifiTest`) n'exige plus que la page Avancé tienne à l'écran : notre bloc
+Home Assistant la fait défiler.
+
+**Robot** : le même que ci-dessous. **APK essayé sur le robot** : construit sur le PC avec le JDK 17 (versionCode 29) et
+installé par adb par-dessus la 0.13.0.1, après une sauvegarde de l'APK et des données. L'APK de la release, construit
+par GitHub (760 412 octets contre 761 045), est signé du même certificat ; il n'a pas été installé.
+
+## Tests automatiques (0.14.0.1)
+
+- Tests unitaires de `core` : aucun échec. Tests de `app` : 114 réussis, 3 ignorés, dont 2 nouveaux (`AdbWifiTest` :
+  le réglage laisse l'ADB au démarrage, et le scénario complet d'une session : activation, redémarrage, fin de session,
+  redémarrage final) et une assertion de plus dans `BootScriptTest` (le script de démarrage lit `keepAdbWifi`).
+- `CompanionRecipeWriteTest` a échoué deux fois par dépassement de délai quand le PC était chargé, et passe seul comme
+  dans l'enchaînement complet : test instable, pas lié à ces changements.
+- `gradlew :app:assembleRelease` : réussi. `tools\setup\test-setup.ps1` : 37 réussis, 0 échec.
+
+## Essais sur le robot (0.14.0.1)
+
+| Essai | Ce qui a été fait | Résultat |
+|---|---|---|
+| Démarrage | Installation par-dessus la 0.13.0.1 (robot au repos) | Base « prête » en mode Machine réelle, catalogue de 1678 recettes prêt en 0,5 s, recherche complète en 1,9 s, aucune erreur dans le journal depuis l'installation. Toque autorisé dans Magisk, script de démarrage installé et à jour. |
+| Home Assistant | Entrée `toque` | Chargée. |
+| Port sur le disque | Réglage « Rester activé… » allumé, ADB par Wi-Fi activé dans l'appli | `persist.adb.tcp.port` = 5555 ; le journal dit « ADB par Wi-Fi gardé après un redémarrage ». |
+| Redémarrage réel | `adb reboot` avec le réglage allumé | L'ADB par Wi-Fi s'est rouvert seul, le port du disque est resté à 5555, Toque a repris (base prête). |
+
+## Non testé (0.14.0.1)
+
+- La fin de session sur le vrai robot (réglage éteint, puis redémarrage qui coupe l'ADB) : vue seulement par les tests
+  automatiques.
+- Le préchauffage vapeur : lu dans le code, pas essayé. Pendant le préchauffage, l'intégration Home Assistant ne lit pas
+  le drapeau correspondant, donc le temps restant peut afficher toute la durée de cuisson.
+- Les thèmes, le bouton « Cuisson manuelle » par étape et l'API du Compagnon (`machine.mode`, `speedLevel`, `rpm`).
+- La mise à jour depuis l'appli vers la 0.14.0.1.
+
+---
+
 # Tests de la version 0.13.0.1
 
 Compte rendu des essais faits le 5 décembre 2026. C'est la 0.13.0 de Wuki60 (veille pendant un programme, extinction
