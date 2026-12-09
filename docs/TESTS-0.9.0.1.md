@@ -30,11 +30,10 @@ par GitHub (760 412 octets contre 761 045), est signé du même certificat ; il 
 | Home Assistant | Entrée `toque` | Chargée. |
 | Port sur le disque | Réglage « Rester activé… » allumé, ADB par Wi-Fi activé dans l'appli | `persist.adb.tcp.port` = 5555 ; le journal dit « ADB par Wi-Fi gardé après un redémarrage ». |
 | Redémarrage réel | `adb reboot` avec le réglage allumé | L'ADB par Wi-Fi s'est rouvert seul, le port du disque est resté à 5555, Toque a repris (base prête). |
+| Fin de session | Réglage éteint dans l'appli (la connexion en cours est restée ouverte), puis `adb reboot` | `persist.adb.tcp.port` = -1 et journal « coupé au prochain démarrage » dès l'extinction ; après le redémarrage, le robot répond au ping mais le port 5555 refuse les connexions : l'ADB est coupé. |
 
 ## Non testé (0.14.0.1)
 
-- La fin de session sur le vrai robot (réglage éteint, puis redémarrage qui coupe l'ADB) : vue seulement par les tests
-  automatiques.
 - Le préchauffage vapeur : lu dans le code, pas essayé. Pendant le préchauffage, l'intégration Home Assistant ne lit pas
   le drapeau correspondant, donc le temps restant peut afficher toute la durée de cuisson.
 - Les thèmes, le bouton « Cuisson manuelle » par étape et l'API du Compagnon (`machine.mode`, `speedLevel`, `rpm`).
