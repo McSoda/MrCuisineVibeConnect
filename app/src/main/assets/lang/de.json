@@ -1106,5 +1106,11 @@
   "Préchauffage jusqu'à l'ébullition, puis %s de cuisson": "Vorheizen bis zum Sieden, dann %s Garzeit",
   "Préchauffer avant la cuisson vapeur (jusqu'à l'ébullition, 10 min au plus)": "Vor dem Dampfgaren vorheizen (bis zum Sieden, höchstens 10 Min.)",
   "Comme l'appli d'origine, le temps de cuisson vapeur ne commence qu'une fois l'eau à ébullition : les durées des recettes sont écrites pour cela. Le préchauffage peut être passé pendant qu'il chauffe.": "Wie in der Original-App beginnt die Dampfgarzeit erst, wenn das Wasser siedet: Die Zeiten in den Rezepten sind dafür geschrieben. Das Vorheizen kann übersprungen werden, solange es heizt.",
+  "Attendre la température avant de décompter une cuisson manuelle (5 min au plus)": "Vor dem Herunterzählen einer manuellen Garzeit auf die Temperatur warten (höchstens 5 Min.)",
+  "Passer cette étape ?": "Diesen Schritt überspringen?",
+  "Le programme de cette étape n'a pas été effectué.": "Das Programm dieses Schritts wurde nicht ausgeführt.",
+  "Passer": "Überspringen",
+  "Vaut aussi pour les étapes de recette qui chauffent. Au-delà de 95 °C, le décompte part à 95 °C : un contenu avec de l'eau bout à 100 °C. L'attente peut être passée pendant qu'il chauffe.": "Gilt auch für Rezeptschritte mit Heizen. Über 95 °C startet die Zeit bei 95 °C: Wasserhaltiger Inhalt siedet bei 100 °C. Das Warten kann übersprungen werden, solange es heizt.",
+  "Préchauffage jusqu'à %d °C, puis %s de cuisson": "Vorheizen auf %d °C, dann %s Garzeit",
   "Le robot est occupé ou une recette attend déjà": "Der Roboter ist beschäftigt oder ein Rezept wartet bereits"
 }

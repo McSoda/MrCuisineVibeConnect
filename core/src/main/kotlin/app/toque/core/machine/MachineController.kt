@@ -231,6 +231,9 @@ class MachineController(
         var phaseIndex = 0
         var phaseElapsed = 0L
         var totalElapsed = 0L
+        /** [JobSpec.waitForHeat] : dernière phase qui n'attend plus, et temps d'attente de la phase courante. */
+        var heatDonePhase = -1
+        var heatElapsed = 0L
         var lastUpdate = now
         var barrier: Barrier? = Barrier(seq, now)
         var waitingStop: Barrier? = null
@@ -535,13 +538,18 @@ class MachineController(
     }
 
     /**
-     * Passe le préchauffage de la vapeur : la cuisson commence tout de suite, avec toute sa durée.
+     * Passe le préchauffage de la vapeur, ou l'attente de la température ([JobSpec.waitForHeat]) : la
+     * cuisson commence tout de suite, avec toute sa durée.
      * Seulement pendant un préchauffage (en cours, au démarrage ou en pause) ; le réglage suivant est
      * le même et repasse par les vérifications habituelles ([enterPhase]) avant d'être envoyé.
      */
     fun skipPreheat(): Verdict {
         val now = clock.nowMs()
         val j = job ?: return Verdict.refuse("idle", tr("Aucun programme"))
+        if (j.active && heatTargetC(j) != null) {
+            endHeatWait(j)
+            return Verdict.OK
+        }
         if (!j.active || !j.phase.preheat || j.phaseIndex + 1 >= j.spec.phases.size)
             return Verdict.refuse("no_preheat", tr("Pas de préchauffage en cours"))
         if (j.state == JobState.RUNNING && j.waitingStop == null) {
@@ -756,8 +764,12 @@ class MachineController(
                     raiseFault(FaultCode.STOP_TIMEOUT, tr("Le moteur ne s'arrête pas entre deux phases"))
                     return
                 }
+                // Attente de la température : une phase sans chauffe n'en aura pas, même si on en
+                // ajoute une en cours de route.
+                if (j.spec.waitForHeat && (!j.phase.setting.heated || !codec.temperatureReliable)) j.heatDonePhase = j.phaseIndex
+                val heatC = heatTargetC(j)
                 // Préchauffage de la vapeur : hors durée de cuisson, elle part à sa fin.
-                if (((ws == null && !prolonge) || !j.spec.capturedSteps) && !j.phase.preheat) j.totalElapsed += dt
+                if (((ws == null && !prolonge) || !j.spec.capturedSteps) && !j.phase.preheat && heatC == null) j.totalElapsed += dt
                 if (ws != null) {
                     if (barrierMet(ws, now)) {
                         j.waitingStop = null
@@ -766,12 +778,21 @@ class MachineController(
                         raiseFault(FaultCode.STOP_TIMEOUT, tr("Le moteur ne s'arrête pas entre deux phases"))
                         return
                     }
+                } else if (heatC != null) {
+                    j.heatElapsed += dt
                 } else {
                     j.phaseElapsed += dt
                 }
                 if (j.totalElapsed >= j.spec.totalMs) {
                     j.state = JobState.STOPPING
                     j.barrier = Barrier(seq, now)
+                    return
+                }
+                if (ws == null && heatC != null) {
+                    // Comme le préchauffage : seulement une mesure reçue après le début de la phase.
+                    val t = latest
+                    val reached = t != null && seq > j.phaseSeq && fresh(now) && t.actualTemperature >= heatC
+                    if (reached || j.heatElapsed >= Limits.MAX_MS_HEAT_WAIT) endHeatWait(j)
                     return
                 }
                 if (ws == null && (j.phaseElapsed >= j.phase.durationMs || temperatureReached(j, now))) advancePhase(j, now)
@@ -800,6 +821,19 @@ class MachineController(
             }
             JobState.FINISHED, JobState.ABORTED -> Unit
         }
+    }
+
+    /** Température qu'attend la phase courante avant de décompter ; null : elle n'attend rien (ou plus). */
+    private fun heatTargetC(j: ActiveJob): Int? {
+        val s = j.phase.setting
+        if (!j.spec.waitForHeat || j.heatDonePhase == j.phaseIndex || !s.heated || !codec.temperatureReliable) return null
+        return Programs.heatWaitTargetC(s.temperatureC)
+    }
+
+    private fun endHeatWait(j: ActiveJob) {
+        j.heatDonePhase = j.phaseIndex
+        j.heatElapsed = 0
+        emit(EventType.PHASE_CHANGED, j.spec.label)
     }
 
     /** Vérifie qu'on peut (re)lancer la phase courante ; sinon met en pause. */
@@ -1010,8 +1044,13 @@ class MachineController(
             elapsedMs = j?.totalElapsed ?: 0,
             totalMs = j?.spec?.totalMs ?: 0,
             remainingMs = remaining,
-            preheating = j != null && !j.ended && j.phase.preheat,
-            preheatElapsedMs = if (j != null && !j.ended && j.phase.preheat) j.phaseElapsed else 0,
+            preheating = j != null && !j.ended && (j.phase.preheat || heatTargetC(j) != null),
+            preheatElapsedMs = when {
+                j == null || j.ended -> 0
+                j.phase.preheat -> j.phaseElapsed
+                heatTargetC(j) != null -> j.heatElapsed
+                else -> 0
+            },
             waitingStop = j != null && (j.waitingStop != null || j.state == JobState.STARTING || j.state == JobState.STOPPING),
             jobSpeed = s?.speed ?: 0,
             jobTempLevel = s?.temperatureLevel ?: 0,

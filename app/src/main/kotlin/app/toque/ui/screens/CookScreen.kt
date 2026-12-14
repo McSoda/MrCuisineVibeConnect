@@ -12,6 +12,7 @@ import app.toque.core.i18n.tr
 import app.toque.core.machine.Accessory
 import app.toque.core.machine.EventType
 import app.toque.core.machine.JobKind
+import app.toque.core.machine.Programs
 import app.toque.core.machine.JobSpec
 import app.toque.core.machine.JobState
 import app.toque.core.machine.MachineEvent
@@ -203,7 +204,7 @@ class CookScreen(a: MainActivity, private val recipe: Recipe, startStep: Int, re
         nav.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(0, 1, 1f))
         nav.addView(Ui.button(c, tr("Arrêter la recette"), Ui.Style.GHOST, Icon.Kind.STOP, height = 64, textSize = 20f, padH = 16) { askStop() })
         nav.addView(Ui.spacer(c, weight = 1f), LinearLayout.LayoutParams(0, 1, 1f))
-        nextBtn = Ui.button(c, tr("Suivant"), Ui.Style.SECONDARY, Icon.Kind.CHEVRON, height = 64, textSize = 20f, padH = 16) { next() }
+        nextBtn = Ui.button(c, tr("Suivant"), Ui.Style.SECONDARY, Icon.Kind.CHEVRON, height = 64, textSize = 20f, padH = 16) { unlessSkipped { next() } }
         nextLabel = nextBtn.getChildAt(1) as TextView
         nav.addView(nextBtn)
         left.addView(nav, Ui.lp(t = 14))
@@ -217,6 +218,26 @@ class CookScreen(a: MainActivity, private val recipe: Recipe, startStep: Int, re
         root.addView(body, LinearLayout.LayoutParams(Ui.MATCH, 0, 1f))
         render()
         return root
+    }
+
+    /** Étapes Turbo sur lesquelles le bouton a été maintenu : le Turbo ne marque pas l'étape « terminée ». */
+    private val turboPressed = HashSet<Int>()
+
+    /**
+     * Bouton « Suivant » / « Terminer » (la molette, elle, feuillette librement) : si le programme de l'étape n'a pas été
+     * lancé, ou s'il a été arrêté avant la fin, confirmation d'abord.
+     */
+    private fun unlessSkipped(action: () -> Unit) {
+        val from = index
+        val m = machine(from)
+        val running = launchedActive(a.snapshot) && from >= launchedStep && from < launchedStep + launchedCount
+        val done = m == null || from in done || running || (m.program == StepProgram.TURBO && from in turboPressed)
+        if (done) return action()
+        a.confirm(tr("Passer cette étape ?"), tr("Le programme de cette étape n'a pas été effectué."),
+            tr("Passer"), spareMachineBar = true) {
+            // La recette a pu avancer ou s'arrêter pendant que la question était à l'écran.
+            if (!stopped && index == from) action()
+        }
     }
 
     private fun next() {
@@ -460,6 +481,7 @@ class CookScreen(a: MainActivity, private val recipe: Recipe, startStep: Int, re
         }
         if (m.program == StepProgram.TURBO) {
             val t = HoldButton(c, tr("Maintenir pour Turbo"), onDown = {
+                turboPressed += index
                 a.turboDown(m.accessory)
             }, onUp = { a.machine.turboUp() })
             turboBtn = t
@@ -769,7 +791,8 @@ class CookScreen(a: MainActivity, private val recipe: Recipe, startStep: Int, re
             ps.setTextColor(Ui.TEXT2)
             ps.text = when (s.state) {
                 JobState.RUNNING, JobState.STARTING ->
-                    if (s.preheating) tr("Préchauffage jusqu'à l'ébullition, puis %s de cuisson", Ui.clock(s.remainingMs))
+                    if (s.preheating && s.kind == JobKind.STEAM) tr("Préchauffage jusqu'à l'ébullition, puis %s de cuisson", Ui.clock(s.remainingMs))
+                    else if (s.preheating) tr("Préchauffage jusqu'à %d °C, puis %s de cuisson", Programs.heatWaitTargetC(s.jobTempC), Ui.clock(s.remainingMs))
                     else tr("En cours… reste %s", Ui.clock(s.remainingMs))
                 JobState.STOPPING -> tr("Arrêt du moteur…")
                 JobState.PAUSED -> tr("En pause")

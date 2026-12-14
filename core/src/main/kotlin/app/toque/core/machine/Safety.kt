@@ -124,6 +124,12 @@ data class JobSpec(
      * qui peut durer [Limits.MAX_MS_FERMENT]. Gardé par [SafetyPolicy.checkJob], réglages en cours compris.
      */
     val ferment: Boolean = false,
+    /**
+     * Cuisson manuelle (Connect, Réglages › Cuisson) : le décompte d'une phase chauffée attend que la
+     * base mesure la température ([Programs.heatWaitTargetC]), au plus [Limits.MAX_MS_HEAT_WAIT].
+     * Contrairement à [Phase.preheat], aucune phase n'est ajoutée.
+     */
+    val waitForHeat: Boolean = false,
 ) {
     /** Programme à étapes de l'appli d'origine du Smart : chaque phase est une trame capturée. */
     val capturedSteps: Boolean get() = phases.size > 1 && phases.all { it.setting.program != null }
@@ -175,6 +181,8 @@ object Limits {
      * machine (90, 95, 100 °C… ; 0 sous 37 °C, voir #100) : 95 °C est le dernier palier sûr avant 100.
      */
     const val STEAM_PREHEAT_C = 95
+    /** Attente de la température avant le décompte ([JobSpec.waitForHeat]) : au plus, par phase. */
+    const val MAX_MS_HEAT_WAIT = 5 * 60_000L
 }
 
 /**
@@ -338,6 +346,8 @@ object SafetyPolicy {
                 (i != 0 || spec.kind != JobKind.STEAM || spec.cyclic || spec.phases.size < 2 || p.durationMs > Limits.MAX_MS_STEAM_PREHEAT ||
                     p.untilTemperature || p.setting != spec.phases[1].setting || spec.phases[1].preheat)) })
             v += Violation("program", tr("Programme incohérent"))
+        if (spec.waitForHeat && (spec.kind != JobKind.MANUAL || spec.cyclic || spec.ferment))
+            v += Violation("program", tr("Programme incohérent"))
         if (spec.totalMs < Limits.MIN_MS) v += Violation("too_short", tr("Durée trop courte"))
         // Fermentation : longue, donc seulement lame à l'arrêt et chauffe douce, d'un bout à l'autre.
         if (spec.ferment && (spec.kind != JobKind.MANUAL || spec.phases.size != 1 || spec.phases.any {
@@ -458,6 +468,19 @@ object Programs {
         val pre = Phase(steam.setting, Limits.MAX_MS_STEAM_PREHEAT, untilMeasuredC = Limits.STEAM_PREHEAT_C, preheat = true)
         return spec.copy(phases = listOf(pre, steam))
     }
+
+    /**
+     * Cuisson manuelle (écran manuel, étapes de recette) : le décompte attend la température. La
+     * fermentation (chauffe douce, des heures) et les autres programmes sont rendus tels quels.
+     */
+    fun withHeatWait(spec: JobSpec): JobSpec =
+        if (spec.kind != JobKind.MANUAL || spec.cyclic || spec.ferment) spec else spec.copy(waitForHeat = true)
+
+    /**
+     * Température mesurée qui lance le décompte : la consigne, sans dépasser [Limits.STEAM_PREHEAT_C].
+     * Un contenu avec de l'eau n'atteint jamais 120 °C : il bout à 100.
+     */
+    fun heatWaitTargetC(targetC: Int): Int = minOf(targetC, Limits.STEAM_PREHEAT_C)
 
     /** Rissoler : 5 s vitesse 1 / 30 s pause, sens inverse, 130 °C. 7 min par défaut, 14 min max. */
     fun toast(durationMs: Long = 420_000L) = JobSpec(

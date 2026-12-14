@@ -97,7 +97,8 @@ class RobotHost(
         else if (spec == null) done(CommandResult.refuse("refused", tr("Le robot a refusé la demande")))
         // Tout refus de la machine (mixage à chaud compris) en est un : aucune confirmation ici.
         // Vapeur : le même préchauffage qu'un lancement sur l'écran du robot (Réglages › Cuisson).
-        else app.machine.start(if (app.prefs.steamPreheat) Programs.withSteamPreheat(spec) else spec) { v ->
+        else app.machine.start((if (app.prefs.steamPreheat) Programs.withSteamPreheat(spec) else spec)
+            .let { if (app.prefs.heatWait) Programs.withHeatWait(it) else it }) { v ->
             if (v.ok) onRemoteStart(c.phoneName)
             done(CommandResult.of(v))
         }

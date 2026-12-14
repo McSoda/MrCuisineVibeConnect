@@ -293,6 +293,24 @@ class PhoneTypesSettingTest {
         assertNotNull(findShown("J'ai vérifié ce réglage"))
     }
 
+    /** « Suivant » sur une étape machine pas effectuée : confirmation, « Annuler » reste, « Passer » avance. */
+    @Test fun nextAsksBeforeSkippingAMachineStepThatWasNotRun() {
+        start()
+        cook(1)
+        buttonOf("Suivant").performClick()
+        idle(3)
+        assertNotNull(findShown("Passer cette étape ?"))
+        buttonOf("Annuler").performClick()
+        idle(3)
+        assertNull(findShown("Passer cette étape ?"))
+        assertNotNull(findShown("ÉTAPE 2 SUR 3"))
+        buttonOf("Suivant").performClick()
+        idle(3)
+        buttonOf("Passer").performClick()
+        idle(3)
+        assertNotNull(findShown("ÉTAPE 3 SUR 3"))
+    }
+
     /** Une étape déplacée sur le téléphone ne reprend pas la vérification gardée à son nouveau rang. */
     @Test fun aMovedStepDoesNotInheritTheCheckKeptAtItsNewRank() {
         start()

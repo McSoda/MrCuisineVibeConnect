@@ -924,7 +924,8 @@ class MainActivity : Activity() {
      */
     fun startJob(requested: JobSpec, onHotConfirmed: () -> Unit = {}, onHotAsked: () -> Unit = {}, done: (Verdict) -> Unit = {}) {
         // Vapeur (écran Programmes, étapes de recette) : préchauffage d'abord, si le réglage le demande.
-        val spec = if (prefs.steamPreheat) Programs.withSteamPreheat(requested) else requested
+        var spec = if (prefs.steamPreheat) Programs.withSteamPreheat(requested) else requested
+        if (prefs.heatWait) spec = Programs.withHeatWait(spec)
         machine.start(spec) { v ->
             if (!v.ok && v.has(SafetyPolicy.HOT_BLEND) && v.violations.size == 1) {
                 onHotAsked()

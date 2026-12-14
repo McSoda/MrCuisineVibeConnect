@@ -844,6 +844,87 @@ class ControllerTest {
         assertFalse(b.snap.hasFault)
     }
 
+    // ------------------------------------------------------------------ attente de la température
+
+    private fun heatBench(spec: JobSpec, startC: Int = 30): Bench {
+        val b = Bench().ready()
+        b.board.measuredC = startC
+        val v = b.c.startJob(Programs.withHeatWait(spec))
+        assertTrue(v.message, v.ok)
+        b.step(3_000)
+        return b
+    }
+
+    /** 120 °C (niveau 17), vitesse 1. */
+    private fun hot(ms: Long) = Programs.manual(1, 17, Direction.CLOCKWISE, ms)
+
+    @Test fun heatWaitCountsOnlyOnceTheTemperatureIsReached() {
+        val b = heatBench(hot(60_000))
+        assertTrue(b.snap.preheating)
+        assertEquals(1, b.snap.phaseCount)
+        b.step(120_000)
+        assertEquals(60_000L, b.snap.remainingMs)
+        assertTrue(b.snap.preheatElapsedMs >= 120_000)
+        b.board.measuredC = 90
+        b.step(1_000)
+        assertTrue(b.snap.preheating)
+        // 95 °C suffit pour une consigne de 120 °C.
+        b.board.measuredC = 95
+        b.step(500)
+        assertFalse(b.snap.preheating)
+        assertTrue(b.snap.remainingMs > 59_000)
+        // Une température qui retombe ne relance pas l'attente.
+        b.board.measuredC = 60
+        b.step(10_000)
+        assertFalse(b.snap.preheating)
+        b.step(55_000)
+        assertEquals(JobState.FINISHED.name, b.snap.jobState)
+    }
+
+    @Test fun heatWaitGivesUpAfterTheLimitAndCanBeSkipped() {
+        val b = heatBench(hot(60_000), startC = 60)
+        b.step(Limits.MAX_MS_HEAT_WAIT - 5_000)
+        assertTrue(b.snap.preheating)
+        b.step(3_000)
+        assertFalse(b.snap.preheating)
+
+        val s = heatBench(hot(60_000))
+        assertTrue(s.c.skipPreheat().ok)
+        assertFalse(s.snap.preheating)
+        assertTrue(s.c.skipPreheat().has("no_preheat"))
+        s.step(2_000)
+        assertTrue(s.snap.remainingMs < 59_000)
+    }
+
+    @Test fun heatWaitSurvivesAPauseAndIsNotRearmedAfterwards() {
+        val b = heatBench(hot(60_000))
+        b.c.pause()
+        b.step(2_000)
+        assertTrue(b.snap.preheating)
+        assertTrue(b.c.resume().ok)
+        b.step(3_000)
+        assertTrue(b.snap.preheating)
+        b.board.measuredC = 100
+        b.step(500)
+        b.board.measuredC = 40
+        b.c.pause()
+        assertTrue(b.c.resume().ok)
+        b.step(3_000)
+        assertFalse(b.snap.preheating)
+    }
+
+    @Test fun heatWaitLeavesUnheatedAndOtherJobsAlone() {
+        val cold = heatBench(Programs.manual(3, 0, Direction.CLOCKWISE, 60_000))
+        assertFalse(cold.snap.preheating)
+        // Chauffe ajoutée en cours de route : le décompte déjà parti continue.
+        assertTrue(cold.c.adjust(speed = 1, temperatureLevel = 17).ok)
+        cold.step(3_000)
+        assertFalse(cold.snap.preheating)
+        val steam = Programs.steam(60_000)
+        assertEquals(steam, Programs.withHeatWait(steam))
+        assertTrue(SafetyPolicy.checkJob(steam.copy(waitForHeat = true), null).any { it.code == "program" })
+    }
+
     @Test fun steamPreheatDisabledIsTheSinglePhaseOfBefore() {
         val plain = Programs.steam(60_000)
         assertEquals(1, plain.phases.size)

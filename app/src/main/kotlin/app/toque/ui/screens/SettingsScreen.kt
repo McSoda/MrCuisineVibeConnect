@@ -560,6 +560,9 @@ class SettingsScreen(a: MainActivity, private val startOn: Family? = null) : Scr
             }, Ui.lp(t = 8))
             p.addView(hint(tr("Comme l'appli d'origine, le temps de cuisson vapeur ne commence qu'une fois l'eau à ébullition : les durées des recettes sont écrites pour cela. Le préchauffage peut être passé pendant qu'il chauffe.")),
                 Ui.lp(t = 4, b = 8))
+            line(p)
+            p.addView(toggle(tr("Attendre la température avant de décompter une cuisson manuelle (5 min au plus)"), a.prefs.heatWait) { a.prefs.heatWait = it }, Ui.lp(t = 8))
+            p.addView(hint(tr("Vaut aussi pour les étapes de recette qui chauffent. Au-delà de 95 °C, le décompte part à 95 °C : un contenu avec de l'eau bout à 100 °C. L'attente peut être passée pendant qu'il chauffe.")), Ui.lp(t = 4, b = 8))
         }
 
         // Balance (0.8.2) : zéro au retour du bol vide.

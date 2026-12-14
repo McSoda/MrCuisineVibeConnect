@@ -1106,5 +1106,11 @@
   "Préchauffage jusqu'à l'ébullition, puis %s de cuisson": "Precalentando hasta que hierva, luego %s de cocción",
   "Préchauffer avant la cuisson vapeur (jusqu'à l'ébullition, 10 min au plus)": "Precalentar antes de cocinar al vapor (hasta que hierva, 10 min como máximo)",
   "Comme l'appli d'origine, le temps de cuisson vapeur ne commence qu'une fois l'eau à ébullition : les durées des recettes sont écrites pour cela. Le préchauffage peut être passé pendant qu'il chauffe.": "Como en la app original, el tiempo de cocción al vapor solo empieza cuando el agua hierve: las duraciones de las recetas están pensadas para ello. El precalentamiento se puede saltar mientras calienta.",
+  "Attendre la température avant de décompter une cuisson manuelle (5 min au plus)": "Esperar la temperatura antes de contar una cocción manual (5 min como máximo)",
+  "Passer cette étape ?": "¿Saltar este paso?",
+  "Le programme de cette étape n'a pas été effectué.": "El programa de este paso no se ha ejecutado.",
+  "Passer": "Saltar",
+  "Vaut aussi pour les étapes de recette qui chauffent. Au-delà de 95 °C, le décompte part à 95 °C : un contenu avec de l'eau bout à 100 °C. L'attente peut être passée pendant qu'il chauffe.": "También vale para los pasos de receta que calientan. Por encima de 95 °C el tiempo empieza a 95 °C: un contenido con agua hierve a 100 °C. La espera se puede saltar mientras calienta.",
+  "Préchauffage jusqu'à %d °C, puis %s de cuisson": "Precalentando hasta %d °C, luego %s de cocción",
   "Le robot est occupé ou une recette attend déjà": "El robot está ocupado o ya hay una receta en espera"
 }

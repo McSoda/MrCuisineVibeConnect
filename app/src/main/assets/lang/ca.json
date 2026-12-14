@@ -1106,5 +1106,11 @@
   "Préchauffage jusqu'à l'ébullition, puis %s de cuisson": "Preescalfant fins que bulli, després %s de cocció",
   "Préchauffer avant la cuisson vapeur (jusqu'à l'ébullition, 10 min au plus)": "Preescalfa abans de coure al vapor (fins que bulli, 10 min com a màxim)",
   "Comme l'appli d'origine, le temps de cuisson vapeur ne commence qu'une fois l'eau à ébullition : les durées des recettes sont écrites pour cela. Le préchauffage peut être passé pendant qu'il chauffe.": "Com a l'aplicació original, el temps de cocció al vapor només comença quan l'aigua bull: les durades de les receptes estan pensades per a això. El preescalfament es pot saltar mentre escalfa.",
+  "Attendre la température avant de décompter une cuisson manuelle (5 min au plus)": "Espera la temperatura abans de comptar una cocció manual (5 min com a màxim)",
+  "Passer cette étape ?": "Saltar aquest pas?",
+  "Le programme de cette étape n'a pas été effectué.": "El programa d'aquest pas no s'ha fet.",
+  "Passer": "Salta",
+  "Vaut aussi pour les étapes de recette qui chauffent. Au-delà de 95 °C, le décompte part à 95 °C : un contenu avec de l'eau bout à 100 °C. L'attente peut être passée pendant qu'il chauffe.": "També val per als passos de recepta que escalfen. Per sobre de 95 °C el temps comença a 95 °C: un contingut amb aigua bull a 100 °C. L'espera es pot saltar mentre escalfa.",
+  "Préchauffage jusqu'à %d °C, puis %s de cuisson": "Preescalfant fins a %d °C, després %s de cocció",
   "Le robot est occupé ou une recette attend déjà": "El robot està ocupat o ja hi ha una recepta en espera"
 }

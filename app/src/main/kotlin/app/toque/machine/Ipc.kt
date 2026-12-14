@@ -89,6 +89,7 @@ object Ipc {
         // Connect, préchauffage de la vapeur : fin à cette température mesurée (-1 sans seuil), hors durée totale.
         b.putIntArray("untilC", j.phases.map { it.untilMeasuredC ?: -1 }.toIntArray())
         b.putBooleanArray("preheat", j.phases.map { it.preheat }.toBooleanArray())
+        b.putBoolean("waitForHeat", j.waitForHeat)
         return b
     }
 
@@ -131,6 +132,7 @@ object Ipc {
             phases = phases,
             totalMs = b.getLong("totalMs"),
             cyclic = b.getBoolean("cyclic"),
+            waitForHeat = b.getBoolean("waitForHeat"),
             accessory = try { Accessory.valueOf(b.getString("accessory") ?: "") } catch (_: Exception) { Accessory.BLADE },
             hotBlendConfirmed = b.getBoolean("hot"),
             cooldown = b.getBoolean("cooldown"),

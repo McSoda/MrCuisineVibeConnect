@@ -162,6 +162,8 @@ class Prefs(context: Context) {
     var durationSteps: String by stringPref("durationSteps", "toque")
     /** Vapeur (Connect) : préchauffer jusqu'à l'ébullition (10 min au plus) avant de décompter la cuisson. */
     var steamPreheat: Boolean by boolPref("steamPreheat", true)
+    /** Cuisson manuelle (Connect) : le décompte attend la température. Éteint par défaut : comme l'appli d'origine. */
+    var heatWait: Boolean by boolPref("heatWait", false)
     /** Programmes masqués de l'écran Programmes (noms de [app.toque.core.robot.Feature]), d'après #130. */
     var hiddenPrograms: Set<String> by stringSetPref("hiddenPrograms")
 
